@@ -83,9 +83,9 @@ async function sbAuthRequest(path, body, accessToken = null) {
     apikey: SUPABASE_ANON_KEY,
   };
   if (accessToken) {
-    headers.Authorization = 'Bearer ' + accessToken;
+    headers.Authorization = `Bearer ${accessToken}`;
   }
-  const res = await fetch(SUPABASE_URL + '/auth/v1' + path, {
+  const res = await fetch(`${SUPABASE_URL}/auth/v1${path}`, {
     method: 'POST',
     headers,
     body: body ? JSON.stringify(body) : undefined,
@@ -101,12 +101,12 @@ async function sbRestRequest(path, { method = 'GET', body, token, prefer } = {})
   const headers = {
     'Content-Type': 'application/json',
     apikey: SUPABASE_ANON_KEY,
-    Authorization: 'Bearer ' + (token || SUPABASE_ANON_KEY),
+    Authorization: `Bearer ${token || SUPABASE_ANON_KEY}`,
   };
   if (prefer) {
     headers.Prefer = prefer;
   }
-  const res = await fetch(SUPABASE_URL + '/rest/v1' + path, {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1${path}`, {
     method,
     headers,
     body: body !== undefined ? JSON.stringify(body) : undefined,
@@ -123,12 +123,12 @@ async function sbRestRequest(path, { method = 'GET', body, token, prefer } = {})
 }
 
 async function sbInvokeFunction(fnName, body, token) {
-  const res = await fetch(SUPABASE_URL + '/functions/v1/' + fnName, {
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/${fnName}`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       apikey: SUPABASE_ANON_KEY,
-      Authorization: 'Bearer ' + (token || SUPABASE_ANON_KEY),
+      Authorization: `Bearer ${token || SUPABASE_ANON_KEY}`,
     },
     body: JSON.stringify(body),
   });
@@ -209,7 +209,7 @@ function localDateStr(offsetDays = 0) {
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
-  return y + '-' + m + '-' + day;
+  return `${y}-${m}-${day}`;
 }
 
 function formatFrenchDate(dateStr) {
@@ -348,36 +348,18 @@ function analyzeProfileRequirements(profile) {
 
   const microNotes = [];
   if (isFemale && age < 50) {
-    microNotes.push('Fer fixé à ' + fmt(iron_mg, 1) + ' mg/j (besoins féminins < 50 ans selon ANSES).');
+    microNotes.push(`Fer fixé à ${fmt(iron_mg, 1)} mg/j (besoins féminins < 50 ans selon ANSES).`);
   } else {
-    microNotes.push(
-      'Fer fixé à ' +
-        fmt(iron_mg, 1) +
-        ' mg/j (référence adulte ' +
-        (isFemale ? '≥ 50 ans' : 'homme') +
-        ').',
-    );
+    microNotes.push(`Fer fixé à ${fmt(iron_mg, 1)} mg/j (référence adulte ${isFemale ? '≥ 50 ans' : 'homme'}).`);
   }
   if (isPlantBased) {
     microNotes.push('Fer (+35 %) et Zinc (+25 %) majorés pour compenser les phytates de l’alimentation végétale.');
   }
   if (highActivity) {
-    microNotes.push(
-      'Magnésium (' +
-        magnesium_mg +
-        ' mg) et Potassium (' +
-        potassium_mg +
-        ' mg) majorés pour votre activité sportive.',
-    );
+    microNotes.push(`Magnésium (${magnesium_mg} mg) et Potassium (${potassium_mg} mg) majorés pour votre activité sportive.`);
   }
   microNotes.push(
-    'Vitamines B1 (' +
-      fmt(vit_b1_mg, 2) +
-      ' mg), B3 (' +
-      vit_b3_mg +
-      ' mg) et B6 (' +
-      fmt(vit_b6_mg, 2) +
-      ' mg) indexées sur vos calories et protéines.',
+    `Vitamines B1 (${fmt(vit_b1_mg, 2)} mg), B3 (${vit_b3_mg} mg) et B6 (${fmt(vit_b6_mg, 2)} mg) indexées sur vos calories et protéines.`,
   );
 
   return {
@@ -469,7 +451,7 @@ export default function App() {
     try {
       // A. Profil
       const { data: profRows } = await sbRestRequest(
-        '/profiles?id=eq.' + user.id + '&select=*',
+        `/profiles?id=eq.${user.id}&select=*`,
         { token },
       );
       const profData = Array.isArray(profRows) ? profRows[0] : null;
@@ -496,7 +478,7 @@ export default function App() {
 
       // B. Objectifs
       const { data: goalRows } = await sbRestRequest(
-        '/goals?user_id=eq.' + user.id + '&select=*',
+        `/goals?user_id=eq.${user.id}&select=*`,
         { token },
       );
       const goalsData = Array.isArray(goalRows) ? goalRows[0] : null;
@@ -516,7 +498,7 @@ export default function App() {
 
       // C. Repas personnalisés et ordre
       const { data: userMealsData } = await sbRestRequest(
-        '/user_meals?user_id=eq.' + user.id + '&select=*&order=position.asc',
+        `/user_meals?user_id=eq.${user.id}&select=*&order=position.asc`,
         { token },
       );
 
@@ -566,7 +548,7 @@ export default function App() {
       // E. Journal alimentaire (30 derniers jours)
       const minDate = localDateStr(-30);
       const { data: entriesData } = await sbRestRequest(
-        '/food_entries?user_id=eq.' + user.id + '&date=gte.' + minDate + '&select=*&order=created_at.asc',
+        `/food_entries?user_id=eq.${user.id}&date=gte.${minDate}&select=*&order=created_at.asc`,
         { token },
       );
       if (Array.isArray(entriesData)) setEntries(entriesData);
@@ -580,9 +562,7 @@ export default function App() {
 
   async function reloadTemplates(userId, token) {
     const { data: tplRows } = await sbRestRequest(
-      '/meal_templates?user_id=eq.' +
-        userId +
-        '&select=id,name,meal,meal_template_items(id,food_id,quantity_g)&order=created_at.desc',
+      `/meal_templates?user_id=eq.${userId}&select=id,name,meal,meal_template_items(id,food_id,quantity_g)&order=created_at.desc`,
       { token },
     );
 
@@ -652,7 +632,7 @@ export default function App() {
     const ny = dt.getFullYear();
     const nm = String(dt.getMonth() + 1).padStart(2, '0');
     const nd = String(dt.getDate()).padStart(2, '0');
-    setSelectedDate(ny + '-' + nm + '-' + nd);
+    setSelectedDate(`${ny}-${nm}-${nd}`);
   }
 
   // ==========================================================================
@@ -694,7 +674,7 @@ export default function App() {
 
   async function handleUpdateEntry(entryId, newGrams) {
     if (HAS_SUPABASE && session?.access_token) {
-      const { error } = await sbRestRequest('/food_entries?id=eq.' + entryId, {
+      const { error } = await sbRestRequest(`/food_entries?id=eq.${entryId}`, {
         method: 'PATCH',
         token: session.access_token,
         body: { quantity_g: newGrams },
@@ -711,7 +691,7 @@ export default function App() {
 
   async function handleDeleteEntry(entryId) {
     if (HAS_SUPABASE && session?.access_token) {
-      const { error } = await sbRestRequest('/food_entries?id=eq.' + entryId, {
+      const { error } = await sbRestRequest(`/food_entries?id=eq.${entryId}`, {
         method: 'DELETE',
         token: session.access_token,
       });
@@ -731,7 +711,7 @@ export default function App() {
 
     if (!HAS_SUPABASE || !session?.user) {
       setMeals((prev) => [...prev, { id: mealKey, label: clean, isDefault: false, position: nextPos }]);
-      showToast('Repas « ' + clean + ' » ajouté');
+      showToast(`Repas « ${clean} » ajouté`);
       return;
     }
 
@@ -754,7 +734,7 @@ export default function App() {
         ...prev,
         { id: created.meal_key, dbId: created.id, label: created.label, isDefault: false, position: nextPos },
       ]);
-      showToast('Repas « ' + clean + ' » ajouté');
+      showToast(`Repas « ${clean} » ajouté`);
     }
   }
 
@@ -764,7 +744,7 @@ export default function App() {
 
     if (HAS_SUPABASE && session?.user) {
       const { error } = await sbRestRequest(
-        '/user_meals?user_id=eq.' + session.user.id + '&meal_key=eq.' + mealKey,
+        `/user_meals?user_id=eq.${session.user.id}&meal_key=eq.${mealKey}`,
         {
           method: 'PATCH',
           token: session.access_token,
@@ -775,17 +755,17 @@ export default function App() {
     }
 
     setMeals((prev) => prev.map((m) => (m.id === mealKey ? { ...m, label: clean } : m)));
-    showToast('Repas renommé en « ' + clean + ' »');
+    showToast(`Repas renommé en « ${clean} »`);
   }
 
   async function handleDeleteCustomMeal(mealKey) {
     if (HAS_SUPABASE && session?.user) {
       await sbRestRequest(
-        '/user_meals?user_id=eq.' + session.user.id + '&meal_key=eq.' + mealKey,
+        `/user_meals?user_id=eq.${session.user.id}&meal_key=eq.${mealKey}`,
         { method: 'DELETE', token: session.access_token },
       );
       await sbRestRequest(
-        '/food_entries?user_id=eq.' + session.user.id + '&meal=eq.' + mealKey,
+        `/food_entries?user_id=eq.${session.user.id}&meal=eq.${mealKey}`,
         { method: 'DELETE', token: session.access_token },
       );
     }
@@ -809,7 +789,7 @@ export default function App() {
     if (HAS_SUPABASE && session?.user) {
       await Promise.all(
         reindexed.map((m) =>
-          sbRestRequest('/user_meals?user_id=eq.' + session.user.id + '&meal_key=eq.' + m.id, {
+          sbRestRequest(`/user_meals?user_id=eq.${session.user.id}&meal_key=eq.${m.id}`, {
             method: 'PATCH',
             token: session.access_token,
             body: { position: m.position, updated_at: new Date().toISOString() },
@@ -874,7 +854,7 @@ export default function App() {
         quantity_g: item.quantity_g,
       }));
       setEntries((prev) => [...prev, ...created]);
-      showToast('Modèle « ' + tpl.name + ' » ajouté');
+      showToast(`Modèle « ${tpl.name} » ajouté`);
       return;
     }
 
@@ -893,13 +873,13 @@ export default function App() {
     });
     if (!error && Array.isArray(data)) {
       setEntries((prev) => [...prev, ...data]);
-      showToast('Modèle « ' + tpl.name + ' » ajouté');
+      showToast(`Modèle « ${tpl.name} » ajouté`);
     }
   }
 
   async function handleDeleteTemplate(tplId) {
     if (HAS_SUPABASE && session?.access_token) {
-      const { error } = await sbRestRequest('/meal_templates?id=eq.' + tplId, {
+      const { error } = await sbRestRequest(`/meal_templates?id=eq.${tplId}`, {
         method: 'DELETE',
         token: session.access_token,
       });
@@ -971,23 +951,20 @@ export default function App() {
 
   return (
     <div
-      className={
-        'min-h-screen transition-colors ' +
-        (isDark ? 'bg-slate-950 text-slate-100' : 'bg-slate-100 text-slate-900')
-      }
+      className={`min-h-screen transition-colors ${
+        isDark ? 'bg-slate-950 text-slate-100' : 'bg-slate-100 text-slate-900'
+      }`}
     >
       <div
-        className={
-          'mx-auto flex min-h-screen max-w-md flex-col shadow-xl ' +
-          (isDark ? 'bg-slate-950 sm:border-x sm:border-slate-800' : 'bg-[#f8fafc] sm:border-x sm:border-slate-200')
-        }
+        className={`mx-auto flex min-h-screen max-w-md flex-col shadow-xl ${
+          isDark ? 'bg-slate-950 sm:border-x sm:border-slate-800' : 'bg-[#f8fafc] sm:border-x sm:border-slate-200'
+        }`}
       >
         {/* En-tête */}
         <header
-          className={
-            'sticky top-0 z-20 flex items-center justify-between border-b px-4 py-3 backdrop-blur-md ' +
-            (isDark ? 'border-slate-800/80 bg-slate-950/85' : 'border-slate-200/70 bg-white/85')
-          }
+          className={`sticky top-0 z-20 flex items-center justify-between border-b px-4 py-3 backdrop-blur-md ${
+            isDark ? 'border-slate-800/80 bg-slate-950/85' : 'border-slate-200/70 bg-white/85'
+          }`}
         >
           <div className="flex items-center gap-2.5">
             <div
@@ -1009,10 +986,9 @@ export default function App() {
             <button
               onClick={() => setIsDark((v) => !v)}
               aria-label="Changer le thème"
-              className={
-                'rounded-xl p-2 transition ' +
-                (isDark ? 'text-amber-400 hover:bg-slate-800' : 'text-slate-600 hover:bg-slate-100')
-              }
+              className={`rounded-xl p-2 transition ${
+                isDark ? 'text-amber-400 hover:bg-slate-800' : 'text-slate-600 hover:bg-slate-100'
+              }`}
             >
               {isDark ? <Sun size={17} /> : <Moon size={17} />}
             </button>
@@ -1020,10 +996,9 @@ export default function App() {
               <button
                 onClick={handleSignOut}
                 title="Se déconnecter"
-                className={
-                  'rounded-xl p-2 transition ' +
-                  (isDark ? 'text-slate-400 hover:bg-slate-800' : 'text-slate-500 hover:bg-slate-100')
-                }
+                className={`rounded-xl p-2 transition ${
+                  isDark ? 'text-slate-400 hover:bg-slate-800' : 'text-slate-500 hover:bg-slate-100'
+                }`}
               >
                 <LogOut size={16} />
               </button>
@@ -1086,7 +1061,7 @@ export default function App() {
                 let foodId = existing?.id;
                 if (!foodId) {
                   foodId = await handleCreateFood({
-                    name: offProduct.name + (offProduct.brand ? ' (' + offProduct.brand + ')' : ''),
+                    name: `${offProduct.name}${offProduct.brand ? ` (${offProduct.brand})` : ''}`,
                     category: 'Produits scannés',
                     state: 'autre',
                     source: 'Open Food Facts',
@@ -1168,10 +1143,9 @@ export default function App() {
 
         {/* Barre de navigation inférieure */}
         <nav
-          className={
-            'fixed bottom-0 left-1/2 z-30 flex w-full max-w-md -translate-x-1/2 items-center justify-around border-t px-2 py-2 backdrop-blur-md ' +
-            (isDark ? 'border-slate-800 bg-slate-950/90' : 'border-slate-200 bg-white/95')
-          }
+          className={`fixed bottom-0 left-1/2 z-30 flex w-full max-w-md -translate-x-1/2 items-center justify-around border-t px-2 py-2 backdrop-blur-md ${
+            isDark ? 'border-slate-800 bg-slate-950/90' : 'border-slate-200 bg-white/95'
+          }`}
         >
           {[
             { id: 'home', label: 'Accueil', icon: Home },
@@ -1186,14 +1160,13 @@ export default function App() {
               <button
                 key={item.id}
                 onClick={() => setTab(item.id)}
-                className={
-                  'flex flex-1 flex-col items-center gap-1 rounded-2xl py-1.5 text-[11px] font-semibold transition ' +
-                  (active
+                className={`flex flex-1 flex-col items-center gap-1 rounded-2xl py-1.5 text-[11px] font-semibold transition ${
+                  active
                     ? 'text-[#1bb566]'
                     : isDark
                     ? 'text-slate-400 hover:text-slate-200'
-                    : 'text-slate-500 hover:text-slate-800')
-                }
+                    : 'text-slate-500 hover:text-slate-800'
+                }`}
               >
                 <Icon size={20} strokeWidth={active ? 2.4 : 1.9} />
                 <span>{item.label}</span>
@@ -1322,7 +1295,7 @@ function AuthScreen({ isDark, onToggleDark, onAuthenticated }) {
   function formatE164Phone() {
     let digits = phone.replace(/\D/g, '');
     if (digits.startsWith('0')) digits = digits.slice(1);
-    return countryCode + digits;
+    return `${countryCode}${digits}`;
   }
 
   async function handleEmailSubmit(e) {
@@ -1400,16 +1373,14 @@ function AuthScreen({ isDark, onToggleDark, onAuthenticated }) {
 
   return (
     <div
-      className={
-        'flex min-h-screen items-center justify-center px-4 ' +
-        (isDark ? 'bg-slate-950 text-slate-100' : 'bg-slate-100 text-slate-900')
-      }
+      className={`flex min-h-screen items-center justify-center px-4 ${
+        isDark ? 'bg-slate-950 text-slate-100' : 'bg-slate-100 text-slate-900'
+      }`}
     >
       <div
-        className={
-          'w-full max-w-md rounded-3xl border p-6 shadow-xl ' +
-          (isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white')
-        }
+        className={`w-full max-w-md rounded-3xl border p-6 shadow-xl ${
+          isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white'
+        }`}
       >
         <div className="mb-6 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -1426,13 +1397,13 @@ function AuthScreen({ isDark, onToggleDark, onAuthenticated }) {
           </div>
           <button
             onClick={onToggleDark}
-            className={'rounded-xl p-2 ' + (isDark ? 'bg-slate-800 text-amber-400' : 'bg-slate-100 text-slate-600')}
+            className={`rounded-xl p-2 ${isDark ? 'bg-slate-800 text-amber-400' : 'bg-slate-100 text-slate-600'}`}
           >
             {isDark ? <Sun size={18} /> : <Moon size={18} />}
           </button>
         </div>
 
-        <div className={'mb-5 grid grid-cols-2 gap-1.5 rounded-2xl p-1 ' + (isDark ? 'bg-slate-800' : 'bg-slate-100')}>
+        <div className={`mb-5 grid grid-cols-2 gap-1.5 rounded-2xl p-1 ${isDark ? 'bg-slate-800' : 'bg-slate-100'}`}>
           <button
             type="button"
             onClick={() => {
@@ -1440,14 +1411,13 @@ function AuthScreen({ isDark, onToggleDark, onAuthenticated }) {
               setOtpSent(false);
               setError(null);
             }}
-            className={
-              'flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-semibold transition ' +
-              (authMode === 'email'
+            className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-semibold transition ${
+              authMode === 'email'
                 ? isDark
                   ? 'bg-slate-900 text-white shadow-sm'
                   : 'bg-white text-slate-900 shadow-sm'
-                : 'text-slate-400')
-            }
+                : 'text-slate-400'
+            }`}
           >
             <Mail size={15} /> Adresse e-mail
           </button>
@@ -1457,14 +1427,13 @@ function AuthScreen({ isDark, onToggleDark, onAuthenticated }) {
               setAuthMode('phone');
               setError(null);
             }}
-            className={
-              'flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-semibold transition ' +
-              (authMode === 'phone'
+            className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-semibold transition ${
+              authMode === 'phone'
                 ? isDark
                   ? 'bg-slate-900 text-white shadow-sm'
                   : 'bg-white text-slate-900 shadow-sm'
-                : 'text-slate-400')
-            }
+                : 'text-slate-400'
+            }`}
           >
             <Phone size={15} /> Téléphone
           </button>
@@ -1524,10 +1493,9 @@ function AuthScreen({ isDark, onToggleDark, onAuthenticated }) {
                 <select
                   value={countryCode}
                   onChange={(e) => setCountryCode(e.target.value)}
-                  className={
-                    'w-24 rounded-2xl border px-2.5 py-3 text-sm font-medium ' +
-                    (isDark ? 'border-slate-700 bg-slate-800 text-slate-100' : 'border-slate-200 bg-slate-50 text-slate-900')
-                  }
+                  className={`w-24 rounded-2xl border px-2.5 py-3 text-sm font-medium ${
+                    isDark ? 'border-slate-700 bg-slate-800 text-slate-100' : 'border-slate-200 bg-slate-50 text-slate-900'
+                  }`}
                 >
                   <option value="+33">🇫🇷 +33</option>
                   <option value="+32">🇧🇪 +32</option>
@@ -1565,7 +1533,7 @@ function AuthScreen({ isDark, onToggleDark, onAuthenticated }) {
                 inputMode="numeric"
                 maxLength={6}
                 required
-                className={inputClass + ' text-center text-lg font-bold tracking-[0.35em]'}
+                className={`${inputClass} text-center text-lg font-bold tracking-[0.35em]`}
                 value={otpCode}
                 onChange={(e) => setOtpCode(e.target.value)}
                 placeholder="000000"
@@ -1578,10 +1546,9 @@ function AuthScreen({ isDark, onToggleDark, onAuthenticated }) {
               <button
                 type="button"
                 onClick={() => setOtpSent(false)}
-                className={
-                  'flex-1 rounded-2xl border py-3 text-xs font-semibold ' +
-                  (isDark ? 'border-slate-700 text-slate-300' : 'border-slate-200 text-slate-600')
-                }
+                className={`flex-1 rounded-2xl border py-3 text-xs font-semibold ${
+                  isDark ? 'border-slate-700 text-slate-300' : 'border-slate-200 text-slate-600'
+                }`}
               >
                 Modifier
               </button>
@@ -1640,7 +1607,7 @@ function DashboardView({
 
   return (
     <div className="space-y-4">
-      <div className={cardClass + ' flex items-center justify-between py-2.5'}>
+      <div className={`${cardClass} flex items-center justify-between py-2.5`}>
         <button
           onClick={() => onShiftDate(-1)}
           className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-500/10"
@@ -1706,15 +1673,14 @@ function DashboardView({
           </div>
 
           <div className="flex-1 space-y-2.5">
-            <div className={'rounded-2xl p-3 ' + (isDark ? 'bg-slate-800/60' : 'bg-slate-50')}>
+            <div className={`rounded-2xl p-3 ${isDark ? 'bg-slate-800/60' : 'bg-slate-50'}`}>
               <p className="text-[11px] text-slate-400">
                 {calRemaining >= 0 ? 'Calories restantes' : 'Dépassement'}
               </p>
               <p
-                className={
-                  'text-lg font-bold ' +
-                  (calRemaining >= 0 ? 'text-[#1bb566]' : 'text-red-500')
-                }
+                className={`text-lg font-bold ${
+                  calRemaining >= 0 ? 'text-[#1bb566]' : 'text-red-500'
+                }`}
               >
                 {fmt(Math.abs(calRemaining))} kcal
               </p>
@@ -1750,10 +1716,10 @@ function DashboardView({
                     / {fmt(m.goal)} {m.unit}
                   </span>
                 </p>
-                <div className={'h-2 w-full overflow-hidden rounded-full ' + (isDark ? 'bg-slate-800' : 'bg-slate-100')}>
+                <div className={`h-2 w-full overflow-hidden rounded-full ${isDark ? 'bg-slate-800' : 'bg-slate-100'}`}>
                   <div
                     className="h-full rounded-full transition-all duration-300"
-                    style={{ width: pct + '%', backgroundColor: m.color }}
+                    style={{ width: `${pct}%`, backgroundColor: m.color }}
                   />
                 </div>
               </div>
@@ -1780,14 +1746,13 @@ function DashboardView({
                   key={f.id}
                   onClick={() => setMicroFilter((prev) => (prev === f.id ? null : f.id))}
                   aria-pressed={active}
-                  className={
-                    'rounded-lg px-2 py-0.5 text-[10px] font-semibold transition ' +
-                    (active
+                  className={`rounded-lg px-2 py-0.5 text-[10px] font-semibold transition ${
+                    active
                       ? 'bg-[#0ea5e9] text-white'
                       : isDark
                       ? 'bg-slate-800 text-slate-400 hover:text-slate-200'
-                      : 'bg-slate-200/70 text-slate-600 hover:text-slate-900')
-                  }
+                      : 'bg-slate-200/70 text-slate-600 hover:text-slate-900'
+                  }`}
                 >
                   {f.label}
                 </button>
@@ -1805,7 +1770,7 @@ function DashboardView({
               const barColor = micro.group === 'vitamin' ? '#0ea5e9' : '#10b981';
 
               return (
-                <div key={micro.key} className={cardClass + ' p-3.5'}>
+                <div key={micro.key} className={`${cardClass} p-3.5`}>
                   <div className="mb-1 flex items-center justify-between gap-1">
                     <span className="truncate text-xs font-medium text-slate-400">{micro.label}</span>
                     <span className="shrink-0 text-[11px] font-semibold" style={{ color: barColor }}>
@@ -1819,10 +1784,10 @@ function DashboardView({
                       / {fmt(target, target < 10 ? 1 : 0)} {micro.unit}
                     </span>
                   </p>
-                  <div className={'h-1.5 w-full overflow-hidden rounded-full ' + (isDark ? 'bg-slate-800' : 'bg-slate-100')}>
+                  <div className={`h-1.5 w-full overflow-hidden rounded-full ${isDark ? 'bg-slate-800' : 'bg-slate-100'}`}>
                     <div
                       className="h-full rounded-full transition-all duration-300"
-                      style={{ width: pct + '%', backgroundColor: barColor }}
+                      style={{ width: `${pct}%`, backgroundColor: barColor }}
                     />
                   </div>
                 </div>
@@ -1879,23 +1844,22 @@ function NutritionView({
 
   return (
     <div className="space-y-4">
-      <div className={'grid grid-cols-3 gap-1 rounded-2xl p-1 ' + (isDark ? 'bg-slate-900' : 'bg-slate-200/70')}>
+      <div className={`grid grid-cols-3 gap-1 rounded-2xl p-1 ${isDark ? 'bg-slate-900' : 'bg-slate-200/70'}`}>
         {[
           { id: 'journal', label: 'Journal' },
-          { id: 'database', label: 'Base (' + foods.length + ')' },
+          { id: 'database', label: `Base (${foods.length})` },
           { id: 'micros', label: 'Micros (20)' },
         ].map((t) => (
           <button
             key={t.id}
             onClick={() => setSubTab(t.id)}
-            className={
-              'rounded-xl py-2 text-xs font-semibold transition ' +
-              (subTab === t.id
+            className={`rounded-xl py-2 text-xs font-semibold transition ${
+              subTab === t.id
                 ? isDark
                   ? 'bg-slate-800 text-white shadow-sm'
                   : 'bg-white text-slate-900 shadow-sm'
-                : 'text-slate-400')
-            }
+                : 'text-slate-400'
+            }`}
           >
             {t.label}
           </button>
@@ -1905,7 +1869,7 @@ function NutritionView({
       {subTab === 'journal' && (
         <div className="space-y-3">
           <div className="flex items-center gap-2">
-            <div className={cardClass + ' flex flex-1 items-center justify-between py-2.5'}>
+            <div className={`${cardClass} flex flex-1 items-center justify-between py-2.5`}>
               <button onClick={() => onShiftDate(-1)} className="rounded-xl p-1.5 text-slate-400">
                 <ChevronLeft size={18} />
               </button>
@@ -1920,10 +1884,7 @@ function NutritionView({
               onClick={onOpenManageMeals}
               title="Organiser et renommer les repas"
               aria-label="Organiser et renommer les repas"
-              className={
-                cardClass +
-                ' flex h-[50px] w-[50px] shrink-0 items-center justify-center text-slate-500 transition hover:border-[#1bb566]/40 hover:text-[#1bb566]'
-              }
+              className={`${cardClass} flex h-[50px] w-[50px] shrink-0 items-center justify-center text-slate-500 transition hover:border-[#1bb566]/40 hover:text-[#1bb566]`}
             >
               <Settings size={19} />
             </button>
@@ -1990,10 +1951,9 @@ function NutritionView({
                         <button
                           key={entry.id}
                           onClick={() => onEditEntry(entry)}
-                          className={
-                            'flex w-full items-center justify-between rounded-2xl p-2.5 text-left text-xs transition ' +
-                            (isDark ? 'bg-slate-800/50 hover:bg-slate-800' : 'bg-slate-50 hover:bg-slate-100')
-                          }
+                          className={`flex w-full items-center justify-between rounded-2xl p-2.5 text-left text-xs transition ${
+                            isDark ? 'bg-slate-800/50 hover:bg-slate-800' : 'bg-slate-50 hover:bg-slate-100'
+                          }`}
                         >
                           <div className="min-w-0 pr-2">
                             <p className="truncate font-semibold">{f.name}</p>
@@ -2023,7 +1983,7 @@ function NutritionView({
             <div className="relative flex-1">
               <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
-                className={inputClass + ' pl-9'}
+                className={`${inputClass} pl-9`}
                 placeholder="Rechercher un aliment CIQUAL..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -2043,14 +2003,13 @@ function NutritionView({
               <button
                 key={cat}
                 onClick={() => setCategory(cat)}
-                className={
-                  'shrink-0 rounded-full px-3 py-1 text-xs font-medium transition ' +
-                  (category === cat
+                className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium transition ${
+                  category === cat
                     ? 'bg-[#1bb566] text-white'
                     : isDark
                     ? 'bg-slate-800 text-slate-300'
-                    : 'bg-white text-slate-600')
-                }
+                    : 'bg-white text-slate-600'
+                }`}
               >
                 {cat}
               </button>
@@ -2059,7 +2018,7 @@ function NutritionView({
 
           <div className="space-y-2">
             {filteredFoods.map((food) => (
-              <div key={food.id} className={cardClass + ' flex items-center justify-between gap-2'}>
+              <div key={food.id} className={`${cardClass} flex items-center justify-between gap-2`}>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-bold">{food.name}</p>
                   <p className="text-[11px] text-slate-400">
@@ -2106,7 +2065,7 @@ function NutritionView({
                       ({micro.group === 'vitamin' ? 'Vitamine' : 'Minéral'})
                     </span>
                   </div>
-                  <span className={'rounded-full px-2 py-0.5 text-[10px] font-semibold ' + badgeClass}>
+                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${badgeClass}`}>
                     {badgeLabel} · {pct}%
                   </span>
                 </div>
@@ -2117,11 +2076,11 @@ function NutritionView({
                   </strong>{' '}
                   / Objectif : {fmt(target, target < 10 ? 1 : 0)} {micro.unit}
                 </p>
-                <div className={'h-2 w-full overflow-hidden rounded-full ' + (isDark ? 'bg-slate-800' : 'bg-slate-100')}>
+                <div className={`h-2 w-full overflow-hidden rounded-full ${isDark ? 'bg-slate-800' : 'bg-slate-100'}`}>
                   <div
                     className="h-full rounded-full transition-all"
                     style={{
-                      width: clamped + '%',
+                      width: `${clamped}%`,
                       backgroundColor: micro.group === 'vitamin' ? OCEAN_BLUE : BRAND_GREEN,
                     }}
                   />
@@ -2226,12 +2185,10 @@ function ScannerView({ meals, sessionToken, onAddScannedProduct, isDark, cardCla
         if (data?.found && data.product) {
           setSelectedProduct(data.product);
         } else {
-          setError('Produit introuvable sur Open Food Facts pour le code ' + clean + '.');
+          setError(`Produit introuvable sur Open Food Facts pour le code ${clean}.`);
         }
       } else {
-        const res = await fetch(
-          'https://world.openfoodfacts.org/api/v2/product/' + encodeURIComponent(clean) + '.json',
-        );
+        const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(clean)}.json`);
         const json = await res.json();
         if (json.status === 1 && json.product) {
           const n = json.product.nutriments || {};
@@ -2250,7 +2207,7 @@ function ScannerView({ meals, sessionToken, onAddScannedProduct, isDark, cardCla
             },
           });
         } else {
-          setError('Produit introuvable pour le code ' + clean + '.');
+          setError(`Produit introuvable pour le code ${clean}.`);
         }
       }
     } catch (err) {
@@ -2287,13 +2244,13 @@ function ScannerView({ meals, sessionToken, onAddScannedProduct, isDark, cardCla
       <h2 className="text-base font-bold">Scanner un produit (Open Food Facts)</h2>
 
       {loading && (
-        <div className={cardClass + ' flex items-center justify-center gap-2 py-6 text-xs font-semibold text-[#1bb566]'}>
+        <div className={`${cardClass} flex items-center justify-center gap-2 py-6 text-xs font-semibold text-[#1bb566]`}>
           <Loader2 className="animate-spin" size={18} /> Recherche sur Open Food Facts...
         </div>
       )}
 
       {!selectedProduct && !loading && mode === 'idle' && (
-        <div className={cardClass + ' space-y-3 text-center'}>
+        <div className={`${cardClass} space-y-3 text-center`}>
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-[#0ea5e9]/10 text-[#0ea5e9]">
             <ScanLine size={32} />
           </div>
@@ -2317,10 +2274,9 @@ function ScannerView({ meals, sessionToken, onAddScannedProduct, isDark, cardCla
                 setError(null);
                 setMode('manual');
               }}
-              className={
-                'flex w-full items-center justify-center gap-2 rounded-2xl border py-3 text-xs font-semibold ' +
-                (isDark ? 'border-slate-700 text-slate-200' : 'border-slate-200 text-slate-700')
-              }
+              className={`flex w-full items-center justify-center gap-2 rounded-2xl border py-3 text-xs font-semibold ${
+                isDark ? 'border-slate-700 text-slate-200' : 'border-slate-200 text-slate-700'
+              }`}
             >
               <Keyboard size={16} /> Saisir un code-barres
             </button>
@@ -2329,10 +2285,9 @@ function ScannerView({ meals, sessionToken, onAddScannedProduct, isDark, cardCla
                 setError(null);
                 setMode('search');
               }}
-              className={
-                'flex w-full items-center justify-center gap-2 rounded-2xl border py-3 text-xs font-semibold ' +
-                (isDark ? 'border-slate-700 text-slate-200' : 'border-slate-200 text-slate-700')
-              }
+              className={`flex w-full items-center justify-center gap-2 rounded-2xl border py-3 text-xs font-semibold ${
+                isDark ? 'border-slate-700 text-slate-200' : 'border-slate-200 text-slate-700'
+              }`}
             >
               <Search size={16} /> Rechercher par nom
             </button>
@@ -2355,10 +2310,9 @@ function ScannerView({ meals, sessionToken, onAddScannedProduct, isDark, cardCla
           </div>
           <button
             onClick={() => setMode('idle')}
-            className={
-              'w-full rounded-2xl border py-2.5 text-xs font-semibold ' +
-              (isDark ? 'border-slate-700 text-slate-300' : 'border-slate-200 text-slate-600')
-            }
+            className={`w-full rounded-2xl border py-2.5 text-xs font-semibold ${
+              isDark ? 'border-slate-700 text-slate-300' : 'border-slate-200 text-slate-600'
+            }`}
           >
             Annuler le scan
           </button>
@@ -2366,7 +2320,7 @@ function ScannerView({ meals, sessionToken, onAddScannedProduct, isDark, cardCla
       )}
 
       {!selectedProduct && !loading && mode === 'manual' && (
-        <div className={cardClass + ' space-y-3'}>
+        <div className={`${cardClass} space-y-3`}>
           <label className="block text-xs font-medium text-slate-400">Code-barres EAN-13</label>
           <input
             className={inputClass}
@@ -2379,10 +2333,9 @@ function ScannerView({ meals, sessionToken, onAddScannedProduct, isDark, cardCla
           <div className="flex gap-2">
             <button
               onClick={() => setMode('idle')}
-              className={
-                'flex-1 rounded-2xl border py-2.5 text-xs font-semibold ' +
-                (isDark ? 'border-slate-700 text-slate-300' : 'border-slate-200 text-slate-600')
-              }
+              className={`flex-1 rounded-2xl border py-2.5 text-xs font-semibold ${
+                isDark ? 'border-slate-700 text-slate-300' : 'border-slate-200 text-slate-600'
+              }`}
             >
               Retour
             </button>
@@ -2399,7 +2352,7 @@ function ScannerView({ meals, sessionToken, onAddScannedProduct, isDark, cardCla
 
       {!selectedProduct && !loading && mode === 'search' && (
         <div className="space-y-3">
-          <form onSubmit={handleSearchProducts} className={cardClass + ' flex gap-2'}>
+          <form onSubmit={handleSearchProducts} className={`${cardClass} flex gap-2`}>
             <input
               className={inputClass}
               placeholder="Ex. Skyr Danone, Flocons avoine..."
@@ -2418,9 +2371,9 @@ function ScannerView({ meals, sessionToken, onAddScannedProduct, isDark, cardCla
           <div className="space-y-2">
             {searchResults.map((p, i) => (
               <button
-                key={p.barcode + '-' + i}
+                key={`${p.barcode}-${i}`}
                 onClick={() => setSelectedProduct(p)}
-                className={cardClass + ' flex w-full items-center justify-between text-left'}
+                className={`${cardClass} flex w-full items-center justify-between text-left`}
               >
                 <div className="min-w-0 pr-2">
                   <p className="truncate text-sm font-bold">{p.name}</p>
@@ -2434,10 +2387,9 @@ function ScannerView({ meals, sessionToken, onAddScannedProduct, isDark, cardCla
           </div>
           <button
             onClick={() => setMode('idle')}
-            className={
-              'w-full rounded-2xl border py-2.5 text-xs font-semibold ' +
-              (isDark ? 'border-slate-700 text-slate-300' : 'border-slate-200 text-slate-600')
-            }
+            className={`w-full rounded-2xl border py-2.5 text-xs font-semibold ${
+              isDark ? 'border-slate-700 text-slate-300' : 'border-slate-200 text-slate-600'
+            }`}
           >
             Retour
           </button>
@@ -2445,7 +2397,7 @@ function ScannerView({ meals, sessionToken, onAddScannedProduct, isDark, cardCla
       )}
 
       {selectedProduct && (
-        <div className={cardClass + ' space-y-4'}>
+        <div className={`${cardClass} space-y-4`}>
           <div className="flex items-start justify-between">
             <div>
               <h3 className="text-base font-bold">{selectedProduct.name}</h3>
@@ -2461,7 +2413,7 @@ function ScannerView({ meals, sessionToken, onAddScannedProduct, isDark, cardCla
             </button>
           </div>
 
-          <div className={'rounded-2xl p-3 text-xs ' + (isDark ? 'bg-slate-800/60' : 'bg-slate-50')}>
+          <div className={`rounded-2xl p-3 text-xs ${isDark ? 'bg-slate-800/60' : 'bg-slate-50'}`}>
             <p className="mb-2 font-semibold uppercase tracking-wider text-slate-400">
               Valeurs pour 100 g
             </p>
@@ -2511,14 +2463,13 @@ function ScannerView({ meals, sessionToken, onAddScannedProduct, isDark, cardCla
                   key={m.id}
                   type="button"
                   onClick={() => setSelectedMeal(m.id)}
-                  className={
-                    'rounded-2xl border py-2 text-xs font-semibold ' +
-                    (selectedMeal === m.id
+                  className={`rounded-2xl border py-2 text-xs font-semibold ${
+                    selectedMeal === m.id
                       ? 'border-[#1bb566] bg-[#1bb566]/10 text-[#1bb566]'
                       : isDark
                       ? 'border-slate-700 text-slate-300'
-                      : 'border-slate-200 text-slate-600')
-                  }
+                      : 'border-slate-200 text-slate-600'
+                  }`}
                 >
                   {m.label}
                 </button>
@@ -2655,30 +2606,28 @@ function StatsView({ entries, foodsMap, goals, isDark, cardClass }) {
 
   return (
     <div className="space-y-4">
-      <div className={'grid grid-cols-2 gap-1 rounded-2xl p-1 ' + (isDark ? 'bg-slate-900' : 'bg-slate-200/70')}>
+      <div className={`grid grid-cols-2 gap-1 rounded-2xl p-1 ${isDark ? 'bg-slate-900' : 'bg-slate-200/70'}`}>
         <button
           onClick={() => setView('charts')}
-          className={
-            'rounded-xl py-2 text-xs font-semibold ' +
-            (view === 'charts'
+          className={`rounded-xl py-2 text-xs font-semibold ${
+            view === 'charts'
               ? isDark
                 ? 'bg-slate-800 text-white'
                 : 'bg-white text-slate-900 shadow-sm'
-              : 'text-slate-400')
-          }
+              : 'text-slate-400'
+          }`}
         >
           Graphiques
         </button>
         <button
           onClick={() => setView('calendar')}
-          className={
-            'rounded-xl py-2 text-xs font-semibold ' +
-            (view === 'calendar'
+          className={`rounded-xl py-2 text-xs font-semibold ${
+            view === 'calendar'
               ? isDark
                 ? 'bg-slate-800 text-white'
                 : 'bg-white text-slate-900 shadow-sm'
-              : 'text-slate-400')
-          }
+              : 'text-slate-400'
+          }`}
         >
           Calendrier
         </button>
@@ -2687,26 +2636,24 @@ function StatsView({ entries, foodsMap, goals, isDark, cardClass }) {
       {view === 'charts' ? (
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-2">
-            <div className={'inline-flex rounded-xl p-1 ' + (isDark ? 'bg-slate-900' : 'bg-slate-200/70')}>
+            <div className={`inline-flex rounded-xl p-1 ${isDark ? 'bg-slate-900' : 'bg-slate-200/70'}`}>
               <button
                 onClick={() => setChartStyle('rings')}
-                className={
-                  'flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ' +
-                  (chartStyle === 'rings'
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                  chartStyle === 'rings'
                     ? 'bg-[#1bb566] text-white shadow-xs'
-                    : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200')
-                }
+                    : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
+                }`}
               >
                 <PieChart size={13} /> En rond
               </button>
               <button
                 onClick={() => setChartStyle('bars')}
-                className={
-                  'flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ' +
-                  (chartStyle === 'bars'
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                  chartStyle === 'bars'
                     ? 'bg-[#1bb566] text-white shadow-xs'
-                    : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200')
-                }
+                    : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
+                }`}
               >
                 <BarChart3 size={13} /> Évolution
               </button>
@@ -2722,14 +2669,13 @@ function StatsView({ entries, foodsMap, goals, isDark, cardClass }) {
                   <button
                     key={p.id}
                     onClick={() => setRingPeriod(p.id)}
-                    className={
-                      'rounded-xl px-2.5 py-1 text-[11px] font-semibold transition ' +
-                      (ringPeriod === p.id
+                    className={`rounded-xl px-2.5 py-1 text-[11px] font-semibold transition ${
+                      ringPeriod === p.id
                         ? 'bg-[#0ea5e9] text-white'
                         : isDark
                         ? 'bg-slate-800 text-slate-400'
-                        : 'bg-white text-slate-600')
-                    }
+                        : 'bg-white text-slate-600'
+                    }`}
                   >
                     {p.label}
                   </button>
@@ -2741,14 +2687,13 @@ function StatsView({ entries, foodsMap, goals, isDark, cardClass }) {
                   <button
                     key={d}
                     onClick={() => setDaysCount(d)}
-                    className={
-                      'rounded-xl px-3 py-1 text-xs font-semibold ' +
-                      (daysCount === d
+                    className={`rounded-xl px-3 py-1 text-xs font-semibold ${
+                      daysCount === d
                         ? 'bg-[#1bb566] text-white'
                         : isDark
                         ? 'bg-slate-800 text-slate-400'
-                        : 'bg-white text-slate-600')
-                    }
+                        : 'bg-white text-slate-600'
+                    }`}
                   >
                     {d} jours
                   </button>
@@ -2761,7 +2706,7 @@ function StatsView({ entries, foodsMap, goals, isDark, cardClass }) {
             <div className="space-y-3">
               <div className="flex gap-1.5 overflow-x-auto pb-0.5">
                 {[
-                  { id: 'all', label: 'Tous (' + ALL_NUTRIENTS.length + ')' },
+                  { id: 'all', label: `Tous (${ALL_NUTRIENTS.length})` },
                   { id: 'macro', label: 'Macros (5)' },
                   { id: 'vitamin', label: 'Vitamines (13)' },
                   { id: 'mineral', label: 'Minéraux (7)' },
@@ -2769,14 +2714,13 @@ function StatsView({ entries, foodsMap, goals, isDark, cardClass }) {
                   <button
                     key={g.id}
                     onClick={() => setNutrientGroup(g.id)}
-                    className={
-                      'shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition ' +
-                      (nutrientGroup === g.id
+                    className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition ${
+                      nutrientGroup === g.id
                         ? 'bg-[#1bb566] text-white'
                         : isDark
                         ? 'bg-slate-800 text-slate-300'
-                        : 'bg-white text-slate-600')
-                    }
+                        : 'bg-white text-slate-600'
+                    }`}
                   >
                     {g.label}
                   </button>
@@ -2786,9 +2730,7 @@ function StatsView({ entries, foodsMap, goals, isDark, cardClass }) {
               <p className="px-1 text-[11px] text-slate-400">
                 {ringPeriod === 'today'
                   ? "Cercle complet = besoin journalier · Partie colorée = ce que vous avez déjà pris aujourd'hui."
-                  : 'Cercle complet = besoin journalier · Partie colorée = moyenne quotidienne prise sur ' +
-                    ringPeriod +
-                    ' jours.'}
+                  : `Cercle complet = besoin journalier · Partie colorée = moyenne quotidienne prise sur ${ringPeriod} jours.`}
               </p>
 
               <div className="grid grid-cols-2 gap-2.5">
@@ -2807,7 +2749,7 @@ function StatsView({ entries, foodsMap, goals, isDark, cardClass }) {
                   const decimals = need < 10 ? 1 : 0;
 
                   return (
-                    <div key={nut.key} className={cardClass + ' flex flex-col items-center p-3.5 text-center'}>
+                    <div key={nut.key} className={`${cardClass} flex flex-col items-center p-3.5 text-center`}>
                       <span className="mb-2 line-clamp-1 text-xs font-bold">{nut.label}</span>
 
                       <div className="relative mb-2 flex h-20 w-20 items-center justify-center">
@@ -2850,7 +2792,7 @@ function StatsView({ entries, foodsMap, goals, isDark, cardClass }) {
 
                       <p className="mt-1 text-[10px] text-slate-400">
                         {remaining > 0
-                          ? 'Reste ' + fmt(remaining, decimals) + ' ' + nut.unit
+                          ? `Reste ${fmt(remaining, decimals)} ${nut.unit}`
                           : 'Besoin couvert ✓'}
                       </p>
                     </div>
@@ -2892,10 +2834,10 @@ function StatsView({ entries, foodsMap, goals, isDark, cardClass }) {
                           <div
                             className="w-full max-w-[22px] rounded-t-lg transition-all"
                             style={{
-                              height: Math.max(4, heightPct) + '%',
+                              height: `${Math.max(4, heightPct)}%`,
                               backgroundColor: item.calories > 0 ? BRAND_GREEN : isDark ? '#1e293b' : '#e2e8f0',
                             }}
-                            title={item.date + ' : ' + Math.round(item.calories) + ' kcal'}
+                            title={`${item.date} : ${Math.round(item.calories)} kcal`}
                           />
                         </div>
                         <span className="text-[9px] text-slate-400">{item.label}</span>
@@ -2922,21 +2864,19 @@ function StatsView({ entries, foodsMap, goals, isDark, cardClass }) {
                   <button
                     key={dStr}
                     onClick={() => setCalDate(dStr)}
-                    className={
-                      'flex flex-col items-center rounded-2xl border py-2 text-xs transition ' +
-                      (selected
+                    className={`flex flex-col items-center rounded-2xl border py-2 text-xs transition ${
+                      selected
                         ? 'border-[#1bb566] bg-[#1bb566]/15 font-bold text-[#1bb566]'
                         : isDark
                         ? 'border-slate-800 text-slate-300'
-                        : 'border-slate-100 text-slate-700')
-                    }
+                        : 'border-slate-100 text-slate-700'
+                    }`}
                   >
                     <span>{dStr.slice(8)}</span>
                     <span
-                      className={
-                        'mt-1 h-1.5 w-1.5 rounded-full ' +
-                        (hasData ? 'bg-[#1bb566]' : 'bg-transparent')
-                      }
+                      className={`mt-1 h-1.5 w-1.5 rounded-full ${
+                        hasData ? 'bg-[#1bb566]' : 'bg-transparent'
+                      }`}
                     />
                   </button>
                 );
@@ -2950,19 +2890,19 @@ function StatsView({ entries, foodsMap, goals, isDark, cardClass }) {
             </h4>
             {dailySummary[calDate] ? (
               <div className="grid grid-cols-2 gap-2 text-xs">
-                <div className={'rounded-xl p-2.5 ' + (isDark ? 'bg-slate-800/60' : 'bg-slate-50')}>
+                <div className={`rounded-xl p-2.5 ${isDark ? 'bg-slate-800/60' : 'bg-slate-50'}`}>
                   <span className="text-slate-400">Calories</span>
                   <p className="text-sm font-bold">{fmt(dailySummary[calDate].calories)} kcal</p>
                 </div>
-                <div className={'rounded-xl p-2.5 ' + (isDark ? 'bg-slate-800/60' : 'bg-slate-50')}>
+                <div className={`rounded-xl p-2.5 ${isDark ? 'bg-slate-800/60' : 'bg-slate-50'}`}>
                   <span className="text-slate-400">Protéines</span>
                   <p className="text-sm font-bold">{fmt(dailySummary[calDate].protein_g, 1)} g</p>
                 </div>
-                <div className={'rounded-xl p-2.5 ' + (isDark ? 'bg-slate-800/60' : 'bg-slate-50')}>
+                <div className={`rounded-xl p-2.5 ${isDark ? 'bg-slate-800/60' : 'bg-slate-50'}`}>
                   <span className="text-slate-400">Glucides</span>
                   <p className="text-sm font-bold">{fmt(dailySummary[calDate].carbs_g, 1)} g</p>
                 </div>
-                <div className={'rounded-xl p-2.5 ' + (isDark ? 'bg-slate-800/60' : 'bg-slate-50')}>
+                <div className={`rounded-xl p-2.5 ${isDark ? 'bg-slate-800/60' : 'bg-slate-50'}`}>
                   <span className="text-slate-400">Lipides</span>
                   <p className="text-sm font-bold">{fmt(dailySummary[calDate].fat_g, 1)} g</p>
                 </div>
@@ -3034,7 +2974,7 @@ function ProfileView({
       </div>
 
       {/* Ratio Protéines / kg */}
-      <div className={cardClass + ' border-[#1bb566]/30 bg-[#1bb566]/5'}>
+      <div className={`${cardClass} border-[#1bb566]/30 bg-[#1bb566]/5`}>
         <div className="mb-2 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Dumbbell size={17} style={{ color: BRAND_GREEN }} />
@@ -3054,7 +2994,7 @@ function ProfileView({
       </div>
 
       {/* Informations physiques */}
-      <div className={cardClass + ' space-y-3'}>
+      <div className={`${cardClass} space-y-3`}>
         <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
           Informations personnelles
         </h3>
@@ -3074,14 +3014,13 @@ function ProfileView({
               type="button"
               key={s}
               onClick={() => setDraft({ ...draft, sex: s })}
-              className={
-                'rounded-2xl border py-2.5 text-xs font-semibold capitalize ' +
-                (draft.sex === s
+              className={`rounded-2xl border py-2.5 text-xs font-semibold capitalize ${
+                draft.sex === s
                   ? 'border-[#1bb566] bg-[#1bb566]/10 text-[#1bb566]'
                   : isDark
                   ? 'border-slate-700 text-slate-300'
-                  : 'border-slate-200 text-slate-600')
-              }
+                  : 'border-slate-200 text-slate-600'
+              }`}
             >
               {s}
             </button>
@@ -3148,7 +3087,7 @@ function ProfileView({
       </div>
 
       {/* Activité & objectif */}
-      <div className={cardClass + ' space-y-3'}>
+      <div className={`${cardClass} space-y-3`}>
         <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
           Activité & Objectif
         </h3>
@@ -3176,14 +3115,13 @@ function ProfileView({
                 type="button"
                 key={k}
                 onClick={() => setDraft({ ...draft, goal_type: k })}
-                className={
-                  'rounded-2xl border p-2.5 text-left text-xs font-semibold ' +
-                  (draft.goal_type === k
+                className={`rounded-2xl border p-2.5 text-left text-xs font-semibold ${
+                  draft.goal_type === k
                     ? 'border-[#1bb566] bg-[#1bb566]/10 text-[#1bb566]'
                     : isDark
                     ? 'border-slate-700 text-slate-300'
-                    : 'border-slate-200 text-slate-600')
-                }
+                    : 'border-slate-200 text-slate-600'
+                }`}
               >
                 {v.label}
               </button>
@@ -3206,7 +3144,7 @@ function ProfileView({
           </div>
           <input
             type="number"
-            placeholder={'Automatique : ' + fmt(analysis.autoCalories) + ' kcal'}
+            placeholder={`Automatique : ${fmt(analysis.autoCalories)} kcal`}
             className={inputClass}
             value={draft.daily_calorie_target ?? ''}
             onChange={(e) =>
@@ -3218,13 +3156,13 @@ function ProfileView({
           />
         </div>
 
-        <div className={'space-y-3 rounded-2xl p-3.5 text-xs ' + (isDark ? 'bg-slate-800/60' : 'bg-slate-50')}>
+        <div className={`space-y-3 rounded-2xl p-3.5 text-xs ${isDark ? 'bg-slate-800/60' : 'bg-slate-50'}`}>
           <div className="flex items-center justify-between">
             <p className="font-semibold text-slate-400">Calcul personnalisé (ANSES / EFSA)</p>
             <span className="rounded-lg bg-[#1bb566]/15 px-2 py-0.5 text-[10px] font-bold text-[#1bb566]">
               {analysis.calDelta === 0
                 ? 'Équilibre TDEE'
-                : (analysis.calDelta > 0 ? '+' : '') + fmt(analysis.calDelta) + ' kcal/j'}
+                : `${analysis.calDelta > 0 ? '+' : ''}${fmt(analysis.calDelta)} kcal/j`}
             </span>
           </div>
 
@@ -3286,7 +3224,7 @@ function ProfileView({
       </div>
 
       {/* Régimes alimentaires influant sur les besoins */}
-      <div className={cardClass + ' space-y-2.5'}>
+      <div className={`${cardClass} space-y-2.5`}>
         <div>
           <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
             Régime alimentaire (impact sur les besoins)
@@ -3303,14 +3241,13 @@ function ProfileView({
                 type="button"
                 key={opt.key}
                 onClick={() => togglePref(opt.key)}
-                className={
-                  'flex items-center justify-between rounded-2xl border px-3.5 py-2.5 text-left transition ' +
-                  (active
+                className={`flex items-center justify-between rounded-2xl border px-3.5 py-2.5 text-left transition ${
+                  active
                     ? 'border-[#1bb566] bg-[#1bb566]/10 text-[#1bb566]'
                     : isDark
                     ? 'border-slate-700 text-slate-300'
-                    : 'border-slate-200 text-slate-600')
-                }
+                    : 'border-slate-200 text-slate-600'
+                }`}
               >
                 <div>
                   <p className="text-xs font-bold">{opt.label}</p>
@@ -3342,10 +3279,9 @@ function Sheet({ open, onClose, title, children, isDark }) {
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-xs sm:items-center">
       <div
-        className={
-          'max-h-[88vh] w-full max-w-md overflow-y-auto rounded-t-3xl p-5 shadow-2xl sm:rounded-3xl ' +
-          (isDark ? 'bg-slate-900 text-slate-100' : 'bg-white text-slate-900')
-        }
+        className={`max-h-[88vh] w-full max-w-md overflow-y-auto rounded-t-3xl p-5 shadow-2xl sm:rounded-3xl ${
+          isDark ? 'bg-slate-900 text-slate-100' : 'bg-white text-slate-900'
+        }`}
       >
         <div className="mb-4 flex items-center justify-between">
           <h3 className="text-base font-bold">{title}</h3>
@@ -3417,18 +3353,16 @@ function ManageMealsSheet({
             return (
               <div
                 key={meal.id}
-                className={
-                  'flex items-center justify-between gap-2 rounded-2xl border px-3 py-2.5 ' +
-                  (isDark ? 'border-slate-800 bg-slate-800/50' : 'border-slate-100 bg-slate-50')
-                }
+                className={`flex items-center justify-between gap-2 rounded-2xl border px-3 py-2.5 ${
+                  isDark ? 'border-slate-800 bg-slate-800/50' : 'border-slate-100 bg-slate-50'
+                }`}
               >
                 {isEditing ? (
                   <div className="flex flex-1 items-center gap-1.5">
                     <input
-                      className={
-                        'w-full rounded-xl border px-2.5 py-1.5 text-xs font-semibold focus:border-[#1bb566] focus:outline-none ' +
-                        (isDark ? 'border-slate-700 bg-slate-900 text-white' : 'border-slate-300 bg-white text-slate-900')
-                      }
+                      className={`w-full rounded-xl border px-2.5 py-1.5 text-xs font-semibold focus:border-[#1bb566] focus:outline-none ${
+                        isDark ? 'border-slate-700 bg-slate-900 text-white' : 'border-slate-300 bg-white text-slate-900'
+                      }`}
                       value={editLabel}
                       onChange={(e) => setEditLabel(e.target.value)}
                       onKeyDown={(e) => {
@@ -3575,14 +3509,13 @@ function AddFoodSheet({ open, onClose, defaultMeal, meals, foods, onAdd, isDark,
                 type="button"
                 key={f.id}
                 onClick={() => setSelectedFoodId(f.id)}
-                className={
-                  'flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs ' +
-                  (activeFood?.id === f.id
+                className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs ${
+                  activeFood?.id === f.id
                     ? 'bg-[#1bb566]/15 font-bold text-[#1bb566]'
                     : isDark
                     ? 'hover:bg-slate-800'
-                    : 'hover:bg-slate-100')
-                }
+                    : 'hover:bg-slate-100'
+                }`}
               >
                 <span className="truncate pr-2">{f.name}</span>
                 <span className="shrink-0 text-slate-400">{fmt(f.calories)} kcal/100g</span>
@@ -3618,7 +3551,7 @@ function AddFoodSheet({ open, onClose, defaultMeal, meals, foods, onAdd, isDark,
         </div>
 
         {activeFood && (
-          <div className={'rounded-2xl p-3 text-xs ' + (isDark ? 'bg-slate-800/60' : 'bg-slate-50')}>
+          <div className={`rounded-2xl p-3 text-xs ${isDark ? 'bg-slate-800/60' : 'bg-slate-50'}`}>
             <div className="grid grid-cols-2 gap-1.5">
               <span>
                 Calories : <strong className="text-[#1bb566]">{fmt(scaleValue(activeFood.calories, gNum))} kcal</strong>
@@ -3678,7 +3611,7 @@ function EditEntrySheet({ entry, food, onClose, onSave, onDelete, isDark, inputC
       </div>
 
       {food && (
-        <div className={'mb-4 rounded-2xl p-3.5 ' + (isDark ? 'bg-slate-800/60' : 'bg-slate-50')}>
+        <div className={`mb-4 rounded-2xl p-3.5 ${isDark ? 'bg-slate-800/60' : 'bg-slate-50'}`}>
           <div className="grid grid-cols-2 gap-2 text-xs">
             <div className="flex justify-between">
               <span className="text-slate-400">Calories</span>
@@ -3782,10 +3715,9 @@ function GoalsSheet({ open, onClose, goals, profile, onSaved, isDark }) {
             <div className="flex items-center gap-1.5">
               <input
                 type="number"
-                className={
-                  'w-24 rounded-xl border px-2.5 py-1.5 text-right text-xs font-semibold ' +
-                  (isDark ? 'border-slate-700 bg-slate-800' : 'border-slate-200 bg-slate-50')
-                }
+                className={`w-24 rounded-xl border px-2.5 py-1.5 text-right text-xs font-semibold ${
+                  isDark ? 'border-slate-700 bg-slate-800' : 'border-slate-200 bg-slate-50'
+                }`}
                 value={draft[f.key] ?? 0}
                 onChange={(e) => setDraft({ ...draft, [f.key]: Number(e.target.value) || 0 })}
               />
@@ -3797,10 +3729,9 @@ function GoalsSheet({ open, onClose, goals, profile, onSaved, isDark }) {
         <button
           type="button"
           onClick={() => setShowMicros((s) => !s)}
-          className={
-            'w-full rounded-2xl border py-2 text-xs font-semibold ' +
-            (isDark ? 'border-slate-700 text-slate-300' : 'border-slate-200 text-slate-700')
-          }
+          className={`w-full rounded-2xl border py-2 text-xs font-semibold ${
+            isDark ? 'border-slate-700 text-slate-300' : 'border-slate-200 text-slate-700'
+          }`}
         >
           {showMicros ? 'Masquer les 20 micronutriments' : 'Afficher les 20 micronutriments'}
         </button>
@@ -3814,10 +3745,9 @@ function GoalsSheet({ open, onClose, goals, profile, onSaved, isDark }) {
                   <input
                     type="number"
                     step="0.1"
-                    className={
-                      'w-24 rounded-xl border px-2.5 py-1.5 text-right text-xs ' +
-                      (isDark ? 'border-slate-700 bg-slate-800' : 'border-slate-200 bg-slate-50')
-                    }
+                    className={`w-24 rounded-xl border px-2.5 py-1.5 text-right text-xs ${
+                      isDark ? 'border-slate-700 bg-slate-800' : 'border-slate-200 bg-slate-50'
+                    }`}
                     value={draft[n.key] ?? n.dailyRef}
                     onChange={(e) => setDraft({ ...draft, [n.key]: Number(e.target.value) || 0 })}
                   />
@@ -4004,14 +3934,13 @@ function SaveTemplateSheet({ open, onClose, entries, foodsMap, meals, defaultMea
                 type="button"
                 key={m.id}
                 onClick={() => setMeal(m.id)}
-                className={
-                  'rounded-2xl border py-2 text-xs font-semibold transition ' +
-                  (meal === m.id
+                className={`rounded-2xl border py-2 text-xs font-semibold transition ${
+                  meal === m.id
                     ? 'border-[#1bb566] bg-[#1bb566]/10 text-[#1bb566]'
                     : isDark
                     ? 'border-slate-700 text-slate-300'
-                    : 'border-slate-200 text-slate-600')
-                }
+                    : 'border-slate-200 text-slate-600'
+                }`}
               >
                 {m.label}
               </button>
@@ -4019,7 +3948,7 @@ function SaveTemplateSheet({ open, onClose, entries, foodsMap, meals, defaultMea
           </div>
         </div>
 
-        <div className={'rounded-2xl p-3.5 ' + (isDark ? 'bg-slate-800/60' : 'bg-slate-50')}>
+        <div className={`rounded-2xl p-3.5 ${isDark ? 'bg-slate-800/60' : 'bg-slate-50'}`}>
           <div className="mb-2 flex items-center justify-between">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
               Aliments inclus ({mealEntries.length})
@@ -4091,10 +4020,9 @@ function ApplyTemplateSheet({
             return (
               <div
                 key={tpl.id}
-                className={
-                  'rounded-2xl border p-3.5 ' +
-                  (isDark ? 'border-slate-800 bg-slate-800/40' : 'border-slate-100 bg-slate-50/70')
-                }
+                className={`rounded-2xl border p-3.5 ${
+                  isDark ? 'border-slate-800 bg-slate-800/40' : 'border-slate-100 bg-slate-50/70'
+                }`}
               >
                 <div className="mb-1.5 flex items-start justify-between gap-2">
                   <div>
