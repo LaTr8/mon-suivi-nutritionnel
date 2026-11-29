@@ -3,9 +3,9 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
-plugins: [react(), tailwindcss()],
-define: {
-VITE_SUPABASE_URL: JSON.stringify(process.env.VITE_SUPABASE_URL || ''),
-VITE_SUPABASE_ANON_KEY: JSON.stringify(process.env.VITE_SUPABASE_ANON_KEY || ''),
-},
+  plugins: [react(), tailwindcss()],
+  define: {
+    __VITE_SUPABASE_URL__: JSON.stringify(process.env.VITE_SUPABASE_URL || ''),
+    __VITE_SUPABASE_ANON_KEY__: JSON.stringify(process.env.VITE_SUPABASE_ANON_KEY || ''),
+  },
 });
