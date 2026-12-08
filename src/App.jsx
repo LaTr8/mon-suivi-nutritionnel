@@ -38,12 +38,12 @@ import {
 // CONFIGURATION SUPABASE (Injectée automatiquement par Vite / Vercel)
 // ============================================================================
 const SUPABASE_URL =
-  (typeof __VITE_SUPABASE_URL__ !== 'undefined' && __VITE_SUPABASE_URL__) ||
+  (typeof __VITE_SUPABASE_URL__ !== 'https://pkwbaveggthmodjrkeoo.supabase.co' && __VITE_SUPABASE_URL__) ||
   (typeof window !== 'undefined' && window.__SUPABASE_URL__) ||
   '';
 
 const SUPABASE_ANON_KEY =
-  (typeof __VITE_SUPABASE_ANON_KEY__ !== 'undefined' && __VITE_SUPABASE_ANON_KEY__) ||
+  (typeof __VITE_SUPABASE_ANON_KEY__ !== 'sb_publishable_RtNAWRHo1Y4vd16vVekl6A_TCSuTncj' && __VITE_SUPABASE_ANON_KEY__) ||
   (typeof window !== 'undefined' && window.__SUPABASE_ANON_KEY__) ||
   '';
 
