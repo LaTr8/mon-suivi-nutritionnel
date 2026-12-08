@@ -37,15 +37,8 @@ import {
 // ============================================================================
 // CONFIGURATION SUPABASE (Injectée automatiquement par Vite / Vercel)
 // ============================================================================
-const SUPABASE_URL =
-  (typeof __VITE_SUPABASE_URL__ !== 'https://pkwbaveggthmodjrkeoo.supabase.co' && __VITE_SUPABASE_URL__) ||
-  (typeof window !== 'undefined' && window.__SUPABASE_URL__) ||
-  '';
-
-const SUPABASE_ANON_KEY =
-  (typeof __VITE_SUPABASE_ANON_KEY__ !== 'sb_publishable_RtNAWRHo1Y4vd16vVekl6A_TCSuTncj' && __VITE_SUPABASE_ANON_KEY__) ||
-  (typeof window !== 'undefined' && window.__SUPABASE_ANON_KEY__) ||
-  '';
+const SUPABASE_URL = 'https://pkwbaveggthmodjrkeoo.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_RtNAWRHo1Y4vd16vVekl6A_TCSuTncj';
 
 const HAS_SUPABASE = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 const SESSION_STORAGE_KEY = 'mon_suivi_sb_session_v1';
